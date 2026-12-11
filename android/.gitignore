@@ -12,3 +12,8 @@ GeneratedPluginRegistrant.java
 key.properties
 **/*.keystore
 **/*.jks
+
+# Este proyecto guarda su clave de firma en el repo a propósito: así cada
+# versión nueva se instala encima de la anterior sin perder datos.
+!/key.properties
+!/app/partidas-release.jks
