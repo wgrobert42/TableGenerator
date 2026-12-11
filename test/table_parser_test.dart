@@ -187,6 +187,16 @@ void main() {
     expect(s.juegos.single.totalImpreso, isNull);
   });
 
+  test('hoja sin m²: fila sin cantidad leída aparece con cantidad 0', () {
+    final ws = hoja(juegos: [('10 Oq', oqP3)], conM2: false);
+    final i = ws.indexWhere((x) => x.text == '8');
+    ws.removeAt(i);
+    final s = parseSheet(ws);
+    final f = s.juegos.single.filas;
+    expect(f, hasLength(7));
+    expect([f[2].ancho, f[2].alto, f[2].cantidad], [1175, 1480, 0]);
+  });
+
   test('sin nada legible devuelve hoja vacía', () {
     final s = parseSheet([w('hola', 0, 0, 100, 40)]);
     expect(s.juegos, isEmpty);

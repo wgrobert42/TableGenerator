@@ -182,4 +182,26 @@ void main() {
     expect(find.textContaining('No se pudo leer'), findsOneWidget);
     expect(store.partidas, isEmpty);
   });
+
+  testWidgets('al quitar el primer juego, el segundo conserva su nombre',
+      (tester) async {
+    final store = await nuevoStore(tester);
+    final p = Partida(cliente: '', partida: '', fecha: '', juegos: [
+      juegoDe('10 Oq', [
+        [1125, 1480, 2]
+      ]),
+      juegoDe('6 Seriy', [
+        [1125, 1700, 2]
+      ]),
+    ]);
+    await tester.pumpWidget(MaterialApp(
+        home: EditorScreen(store: store, inicial: p, modo: EditorModo.editar)));
+    await tester.tap(find.byTooltip('Quitar juego').first);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Quitar'));
+    await tester.pumpAndSettle();
+    expect(find.text('10 Oq'), findsNothing);
+    expect(find.text('6 Seriy'), findsOneWidget);
+    expect(p.juegos.single.nombre, '6 Seriy');
+  });
 }

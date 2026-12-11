@@ -178,6 +178,7 @@ class _EditorScreenState extends State<EditorScreen> {
     final suma = j.filas.fold<double>(0, (a, f) => a + f.m2);
     final tc = totalCuadra(j);
     return Card(
+      key: ValueKey(j.id),
       margin: const EdgeInsets.only(bottom: 12),
       child: Padding(
         padding: const EdgeInsets.fromLTRB(10, 12, 4, 10),

@@ -278,7 +278,8 @@ ParsedSheet parseSheet(List<OcrWord> words) {
   }
 
   final maxDist = 2 * hMed;
-  for (final f in datos) {
+  for (final f in filas) {
+    final esDato = candidata(f);
     final porCol = <_Col, _Tok>{};
     for (final t in f) {
       final c = _cercana(t.dec ? decCols : intCols, t.cx, maxDist);
@@ -294,6 +295,9 @@ ParsedSheet parseSheet(List<OcrWord> words) {
       final d = tb.d == null ? null : porCol[tb.d!];
       final n = [w, h, q, d].where((e) => e != null).length;
       if (n < 2 || (w == null && h == null)) continue;
+      // Fuera de las filas con datos completos solo cuenta ancho + alto
+      // (fila a la que el OCR le perdió la cantidad).
+      if (!esDato && (w == null || h == null)) continue;
       tb.filas.add(Fila(
         ancho: w?.entero ?? 0,
         alto: h?.entero ?? 0,
