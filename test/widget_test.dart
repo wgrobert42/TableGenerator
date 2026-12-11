@@ -5,8 +5,12 @@ import 'package:material_ui/material_ui.dart';
 import 'package:partidas/data/store.dart';
 import 'package:partidas/main.dart';
 import 'package:partidas/models/partida.dart';
+import 'package:partidas/ocr/scanner.dart';
+import 'package:partidas/ocr/table_parser.dart';
+import 'package:partidas/ui/escanear_flow.dart';
 
 import 'fixtures_data.dart';
+import 'ocr_helpers.dart';
 
 Future<PartidaStore> nuevoStore(WidgetTester tester) async {
   final dir = Directory.systemTemp.createTempSync('widget_test');
@@ -136,5 +140,46 @@ void main() {
     await tester.tap(find.textContaining('Usar 1031 × 1100 × 116'));
     await tester.pumpAndSettle();
     expect(find.textContaining('Todo cuadra'), findsOneWidget);
+  });
+
+  testWidgets('escanear desde la galería abre la revisión y crea la partida',
+      (tester) async {
+    final store = await nuevoStore(tester);
+    final escanear = crearEscaneo(
+      store: store,
+      elegir: (origen) async => '/tmp/no-importa.jpg',
+      procesar: (path, progreso) async =>
+          ResultadoEscaneo(parseSheet(greeyWords()), null, const []),
+    );
+    await tester.pumpWidget(PartidasApp(store: store, escanear: escanear));
+    await tester.tap(find.text('Nueva partida'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Elegir de la galería'));
+    await tester.pumpAndSettle();
+    expect(find.text('Revisar lectura'), findsOneWidget);
+    expect(find.textContaining('Todo cuadra'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('guardar')));
+    await tester.pumpAndSettle();
+    final p = store.partidas.single;
+    expect(p.partida, '1 Partiya 20-list');
+    expect(p.juegos.single.filas, hasLength(6));
+    expect(find.text('1031 × 1100'), findsOneWidget);
+  });
+
+  testWidgets('si la lectura falla se avisa y no se crea nada', (tester) async {
+    final store = await nuevoStore(tester);
+    final escanear = crearEscaneo(
+      store: store,
+      elegir: (origen) async => '/tmp/no-importa.jpg',
+      procesar: (path, progreso) async =>
+          throw const FormatException('no es una imagen'),
+    );
+    await tester.pumpWidget(PartidasApp(store: store, escanear: escanear));
+    await tester.tap(find.text('Nueva partida'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Sacar foto'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('No se pudo leer'), findsOneWidget);
+    expect(store.partidas, isEmpty);
   });
 }
