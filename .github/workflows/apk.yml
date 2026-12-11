@@ -45,6 +45,7 @@ jobs:
       - name: Compilar APK
         run: >
           flutter build apk --release
+          --target-platform android-arm,android-arm64
           --build-number=${{ github.run_number }}
           --build-name=$VERSION
 
