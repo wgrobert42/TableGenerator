@@ -26,6 +26,15 @@ Para actualizar, repite los pasos con la versión nueva: se instala encima y
 **conserva tus partidas**. No desinstales la app antes, porque eso sí borra
 los datos (guarda antes una copia de seguridad si alguna vez lo haces).
 
+## Consejos para la foto
+
+- Buena luz, sin sombras ni reflejos sobre los números.
+- Que salga la tabla entera, con la columna de m² y el total.
+- Mejor recta, pero si sale de lado la app prueba a girarla.
+- Revisa siempre la pantalla «Revisar lectura»: lo que no cuadra con los m²
+  sale en rojo, a menudo con una sugerencia («Usar …») que corrige el número.
+- El nombre escrito a mano y el mes en ruso suelen no leerse: escríbelos tú.
+
 ## Para desarrolladores
 
 - Flutter 3.50.3. `flutter test` ejecuta las pruebas.
