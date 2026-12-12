@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:path_provider/path_provider.dart';
 
 import 'data/store.dart';
+import 'diag/autotest.dart';
 import 'ocr/mlkit.dart';
 import 'ocr/scanner.dart';
 import 'ui/common.dart';
@@ -38,6 +39,7 @@ Future<void> main() async {
     ),
   );
   runApp(PartidasApp(store: store, escanear: escanear));
+  if (autotest) ejecutarAutotest();
 }
 
 class PartidasApp extends StatelessWidget {
