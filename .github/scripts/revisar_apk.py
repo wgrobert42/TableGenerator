@@ -11,6 +11,9 @@ import sys
 
 from androguard.core.apk import APK
 from androguard.core.dex import DEX
+from loguru import logger
+
+logger.remove()  # androguard escribe mucho registro de depuración
 
 PREFIJO = 'com.google.firebase.components:'
 NS = '{http://schemas.android.com/apk/res/android}name'

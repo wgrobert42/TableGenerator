@@ -51,6 +51,12 @@ jobs:
           --build-number=${{ github.run_number }}
           --build-name=$VERSION
 
+      - name: Comprobar que ML Kit puede arrancar en el APK
+        run: |
+          python3 -m venv /tmp/ag
+          /tmp/ag/bin/pip install --quiet androguard
+          /tmp/ag/bin/python .github/scripts/revisar_apk.py build/app/outputs/flutter-apk/app-release.apk
+
       - name: Renombrar
         run: cp build/app/outputs/flutter-apk/app-release.apk "partidas-$VERSION.apk"
 

@@ -50,6 +50,12 @@ jobs:
           disable-animations: true
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
           script: bash docs/diag/emulador.sh
+      - name: Comprobar que ML Kit puede arrancar en el APK
+        if: always()
+        run: |
+          python3 -m venv /tmp/ag
+          /tmp/ag/bin/pip install --quiet androguard
+          /tmp/ag/bin/python .github/scripts/revisar_apk.py build/app/outputs/flutter-apk/app-release.apk
       - uses: actions/upload-artifact@v4
         if: always()
         with:
