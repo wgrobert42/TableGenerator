@@ -1,0 +1,13 @@
+java.lang.NullPointerException: Attempt to invoke virtual method 'java.lang.Class java.lang.Object.getClass()' on a null object reference
+	at q71.<init>(r8-map-id-281f46a93d1cbe67da25c4aa9de73496a9fddf19de2efebcc7f0cb1639d5776b:57)
+	at a81.a(r8-map-id-281f46a93d1cbe67da25c4aa9de73496a9fddf19de2efebcc7f0cb1639d5776b:146)
+	at jk.b(r8-map-id-281f46a93d1cbe67da25c4aa9de73496a9fddf19de2efebcc7f0cb1639d5776b:28)
+	at oi.b(r8-map-id-281f46a93d1cbe67da25c4aa9de73496a9fddf19de2efebcc7f0cb1639d5776b:27)
+	at oi.a(r8-map-id-281f46a93d1cbe67da25c4aa9de73496a9fddf19de2efebcc7f0cb1639d5776b:259)
+	at nw.c(r8-map-id-281f46a93d1cbe67da25c4aa9de73496a9fddf19de2efebcc7f0cb1639d5776b:408)
+	at h1.d(r8-map-id-281f46a93d1cbe67da25c4aa9de73496a9fddf19de2efebcc7f0cb1639d5776b:28)
+	at e8.run(r8-map-id-281f46a93d1cbe67da25c4aa9de73496a9fddf19de2efebcc7f0cb1639d5776b:126)
+	at android.os.Handler.handleCallback(Handler.java:1138)
+	at android.os.Handler.dispatchMessageImpl(Handler.java:148)
+	at android.os.Handler.dispatchMessage(Handler.java:138)
+	at android.os.Looper.loopOnce(Looper.java:311)
