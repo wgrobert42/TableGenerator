@@ -1,5 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 
+import 'tema.dart';
+
+// Colores de las pantallas antiguas (se quitan con ellas, ver tema.dart).
 const verde = Color(0xFF2E7D32);
 const verdeClaro = Color(0xFFE6F4E7);
 const rojo = Color(0xFFC62828);
@@ -27,7 +30,8 @@ Future<bool> confirmar(
             child: const Text('Cancelar')),
         FilledButton(
           style: peligro
-              ? FilledButton.styleFrom(backgroundColor: rojo)
+              ? FilledButton.styleFrom(
+                  backgroundColor: Tinta.rojo, foregroundColor: Tinta.fondo)
               : null,
           onPressed: () => Navigator.pop(ctx, true),
           child: Text(si),
