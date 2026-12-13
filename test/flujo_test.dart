@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:camera/camera.dart';
@@ -87,6 +88,31 @@ void main() {
       ),
     );
     expect(find.textContaining('No se pudo abrir la cámara'), findsOneWidget);
+    expect(find.byKey(const Key('galeria')), findsOneWidget);
+  });
+
+  testWidgets('el aviso de permiso no abre la cámara dos veces',
+      (tester) async {
+    movil(tester);
+    var aperturas = 0;
+    final pendiente = Completer<CameraController>();
+    await abrirDesdeBoton(
+      tester,
+      () => CapturaScreen(
+        abrir: () {
+          aperturas++;
+          return pendiente.future;
+        },
+        galeria: () async => null,
+      ),
+    );
+    // Android enseña el diálogo de permiso: la app pasa a inactiva y vuelve.
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    await tester.pump();
+    expect(aperturas, 1);
+    pendiente.completeError(CameraException('CameraAccessDenied', 'no'));
+    await tester.pumpAndSettle();
     expect(find.byKey(const Key('galeria')), findsOneWidget);
   });
 

@@ -56,6 +56,9 @@ class _CapturaScreenState extends State<CapturaScreen>
   bool _flash = false;
   bool _ocupado = false;
 
+  /// Hay una apertura en marcha (p. ej. esperando el permiso de Android).
+  bool _abriendo = false;
+
   @override
   void initState() {
     super.initState();
@@ -64,9 +67,11 @@ class _CapturaScreenState extends State<CapturaScreen>
   }
 
   Future<void> _abrir() async {
+    if (_abriendo) return;
+    _abriendo = true;
     try {
       final c = await widget.abrir();
-      if (!mounted) {
+      if (!mounted || _c != null) {
         await c.dispose();
         return;
       }
@@ -87,6 +92,8 @@ class _CapturaScreenState extends State<CapturaScreen>
       if (!mounted) return;
       setState(() => _error =
           'No se pudo abrir la cámara. Puedes elegir una foto de la galería.');
+    } finally {
+      _abriendo = false;
     }
   }
 
@@ -98,8 +105,10 @@ class _CapturaScreenState extends State<CapturaScreen>
       _c = null;
       c.dispose();
       if (mounted) setState(() {});
-    } else if (state == AppLifecycleState.resumed && _c == null && _error == null) {
-      _abrir();
+    } else if (state == AppLifecycleState.resumed &&
+        _c == null &&
+        _error == null) {
+      _abrir(); // no hace nada si ya se está abriendo
     }
   }
 
