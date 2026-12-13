@@ -26,7 +26,8 @@ OcrWord _palabra(TextElement e) {
   ];
   if (pts.length != 4) {
     final b = e.boundingBox;
-    return OcrWord.box(e.text, b.left, b.top, b.right, b.bottom);
+    return OcrWord.box(e.text, b.left, b.top, b.right, b.bottom,
+        confidence: e.confidence);
   }
   // Ordenar las esquinas según el ángulo del texto (por si vienen
   // empezando por la esquina de la imagen y no por la del texto).
@@ -43,7 +44,7 @@ OcrWord _palabra(TextElement e) {
       mejor = rot;
     }
   }
-  return OcrWord(e.text, mejor);
+  return OcrWord(e.text, mejor, confidence: e.confidence);
 }
 
 /// Ángulo en grados de la primera arista (arriba-izq → arriba-der).

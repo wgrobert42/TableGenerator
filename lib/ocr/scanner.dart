@@ -79,6 +79,7 @@ Future<ResultadoEscaneo> escanearFoto(
       partida: primero((h) => h.partida),
       fecha: primero((h) => h.fecha),
       juegos: hoja.juegos,
+      ocr: hoja.ocr,
     ),
     path,
     notas,

@@ -4,8 +4,9 @@ import 'package:partidas/logic/calc.dart';
 import 'package:partidas/ocr/ocr_types.dart';
 
 /// Palabra horizontal con caja (izq, arriba, der, abajo).
-OcrWord w(String text, double l, double t, double r, double b) =>
-    OcrWord.box(text, l, t, r, b);
+OcrWord w(String text, double l, double t, double r, double b,
+        {double? conf}) =>
+    OcrWord.box(text, l, t, r, b, confidence: conf);
 
 /// Palabra escrita de abajo hacia arriba (girada 90° a la izquierda).
 OcrWord vertical(String text, double l, double t, double r, double b) =>

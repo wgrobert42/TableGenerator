@@ -1,4 +1,7 @@
+import 'dart:math';
+
 import 'package:flutter_test/flutter_test.dart';
+import 'package:partidas/logic/campo.dart';
 import 'package:partidas/logic/verify.dart';
 import 'package:partidas/models/partida.dart';
 import 'package:partidas/ocr/fecha.dart';
@@ -211,5 +214,36 @@ void main() {
       ws[i] = OcrWord('9', ws[i].corners);
     }
     expect(buena.score, greaterThan(parseSheet(ws).score));
+  });
+
+  test('cada fila leída trae su caja en la foto', () {
+    final ws = greeyWords();
+    final h = parseSheet(ws);
+    final f = h.juegos.single.filas.firstWhere((f) => f.ancho == 1031);
+    final caja = h.ocr[f.id]!.caja;
+    Point<double> centro(String t, double y) =>
+        ws.firstWhere((w) => w.text == t && (w.center.y - y).abs() < 40).center;
+    for (final t in ['1031', '1100', '116', '131,56']) {
+      expect(caja.containsPoint(centro(t, 450)), isTrue, reason: t);
+    }
+    expect(caja.containsPoint(centro('530', 523)), isFalse);
+    expect(h.ocr.length, 6);
+  });
+
+  test('la confianza de la celda es la de su palabra', () {
+    final ws = hoja(juegos: [
+      ('6 Greey', [
+        [1031, 1100, 116],
+        [530, 1172, 38],
+      ])
+    ]);
+    final i = ws.indexWhere((x) => x.text == '116');
+    final q = ws[i];
+    ws[i] = OcrWord(q.text, q.corners, confidence: 0.4);
+    final h = parseSheet(ws);
+    final f0 = h.juegos.single.filas[0], f1 = h.juegos.single.filas[1];
+    expect(h.ocr[f0.id]!.confianza[Campo.cantidad], 0.4);
+    expect(h.ocr[f0.id]!.confianza.containsKey(Campo.ancho), isFalse);
+    expect(h.ocr[f1.id]!.confianza, isEmpty);
   });
 }

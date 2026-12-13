@@ -50,6 +50,9 @@ void main() {
     expect(r.fotoPath, endsWith('-90.jpg'));
     expect(r.hoja.filas, 6);
     expect(r.notas.single, contains('girada'));
+    // Las cajas de las filas son las de la lectura elegida.
+    expect(r.hoja.ocr.keys.toSet(),
+        {for (final f in r.hoja.juegos.single.filas) f.id});
     final g = img.decodeImage(File(r.fotoPath!).readAsBytesSync())!;
     expect([g.width, g.height], [800, 2400]);
   });

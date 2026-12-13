@@ -1,5 +1,6 @@
 import 'dart:math';
 
+import '../logic/campo.dart';
 import '../logic/verify.dart';
 import '../models/partida.dart';
 import 'fecha.dart';
@@ -13,12 +14,16 @@ class ParsedSheet {
     required this.partida,
     required this.fecha,
     required this.juegos,
+    this.ocr = const {},
   });
 
   final String cliente;
   final String partida;
   final String fecha;
   final List<Juego> juegos;
+
+  /// Caja y confianza de cada fila leída, por id de fila.
+  final Map<String, FilaOcr> ocr;
 
   int get filas => juegos.fold(0, (a, j) => a + j.filas.length);
 
@@ -53,7 +58,10 @@ class _W {
 
 class _Tok {
   _Tok(this.value, this.dec, this.x0, this.x1, this.cy, this.h,
-      {this.pendiente = false, this.digitos = 0});
+      {required this.src, this.pendiente = false, this.digitos = 0});
+
+  /// Palabras del OCR de las que sale (dos si se unió un decimal partido).
+  final List<OcrWord> src;
   double value;
   bool dec;
 
@@ -155,13 +163,13 @@ List<_Tok> _tokens(_W w) {
   final dm = _reDecimal.firstMatch(t);
   if (dm != null) {
     final v = double.parse('${dm[1]}.${dm[2]!.padRight(2, '0')}');
-    return [_Tok(v, true, w.l, w.r, w.cy, w.h)];
+    return [_Tok(v, true, w.l, w.r, w.cy, w.h, src: [w.src])];
   }
   final pm = _rePendiente.firstMatch(t);
   if (pm != null) {
     return [
       _Tok(double.parse(pm[1]!), false, w.l, w.r, w.cy, w.h,
-          pendiente: true, digitos: pm[1]!.length)
+          src: [w.src], pendiente: true, digitos: pm[1]!.length)
     ];
   }
   final out = <_Tok>[];
@@ -169,7 +177,7 @@ List<_Tok> _tokens(_W w) {
   for (final m in _reDigitos.allMatches(t)) {
     out.add(_Tok(double.parse(m[0]!), false, w.l + m.start * ancho,
         w.l + m.end * ancho, w.cy, w.h,
-        digitos: m[0]!.length));
+        src: [w.src], digitos: m[0]!.length));
   }
   return out;
 }
@@ -278,6 +286,7 @@ ParsedSheet parseSheet(List<OcrWord> words) {
   }
 
   final maxDist = 2 * hMed;
+  final ocr = <String, FilaOcr>{};
   for (final f in filas) {
     final esDato = candidata(f);
     final porCol = <_Col, _Tok>{};
@@ -298,12 +307,15 @@ ParsedSheet parseSheet(List<OcrWord> words) {
       // Fuera de las filas con datos completos solo cuenta ancho + alto
       // (fila a la que el OCR le perdió la cantidad).
       if (!esDato && (w == null || h == null)) continue;
-      tb.filas.add(Fila(
+      final fila = Fila(
         ancho: w?.entero ?? 0,
         alto: h?.entero ?? 0,
         cantidad: q?.entero ?? 0,
         m2Impreso: d?.value,
-      ));
+      );
+      tb.filas.add(fila);
+      ocr[fila.id] = _filaOcr(
+          {Campo.ancho: w, Campo.alto: h, Campo.cantidad: q, Campo.m2: d});
       tb.primeraY = min(tb.primeraY, y);
       tb.ultimaY = max(tb.ultimaY, y);
     }
@@ -358,12 +370,36 @@ ParsedSheet parseSheet(List<OcrWord> words) {
     ));
   }
 
+  final filasFinales = {for (final j in juegos) ...j.filas.map((f) => f.id)};
+  ocr.removeWhere((id, _) => !filasFinales.contains(id));
   return ParsedSheet(
     cliente: _cliente(lineas, topY, hMed),
     partida: partida,
     fecha: fecha,
     juegos: juegos,
+    ocr: ocr,
   );
+}
+
+/// Caja de la fila (en la foto, sin enderezar) y confianza de cada celda.
+FilaOcr _filaOcr(Map<Campo, _Tok?> celdas) {
+  final pts = [
+    for (final t in celdas.values)
+      if (t != null)
+        for (final w in t.src) ...w.corners
+  ];
+  final xs = pts.map((p) => p.x), ys = pts.map((p) => p.y);
+  final l = xs.reduce(min), t = ys.reduce(min);
+  final caja = Rectangle(l, t, xs.reduce(max) - l, ys.reduce(max) - t);
+  final confianza = <Campo, double>{};
+  celdas.forEach((campo, tok) {
+    final cs = [
+      for (final w in tok?.src ?? const <OcrWord>[])
+        if (w.confidence != null) w.confidence!
+    ];
+    if (cs.isNotEmpty) confianza[campo] = cs.reduce(min);
+  });
+  return FilaOcr(caja, confianza);
 }
 
 /// "131," + "56" → 131,56.
@@ -378,7 +414,8 @@ void _unirDecimales(List<_Tok> fila, double hMed) {
         t
           ..value = double.parse('${t.entero}.${n.entero.toString().padLeft(2, '0')}')
           ..dec = true
-          ..x1 = n.x1;
+          ..x1 = n.x1
+          ..src.addAll(n.src);
         fila.removeAt(i + 1);
       }
     }
