@@ -109,4 +109,36 @@ void main() {
     expect(s2.partidas, isNotEmpty);
     expect(s2.loadWarning, isNotNull);
   });
+
+  Map<String, dynamic> doble() {
+    final a = oqP3(), b = seriyP3();
+    return Partida(
+      id: 'p1',
+      cliente: 'Ana',
+      partida: '3 Partiya',
+      fecha: '11 dic',
+      juegos: [a, b],
+      conteos: {b.filas[0].id: 2},
+      creada: DateTime(2026, 12, 11),
+    ).toJson();
+  }
+
+  test('al cargar un archivo con 2 juegos guarda 2 tablas', () async {
+    file.writeAsStringSync(jsonEncode({'partidas': [doble()]}));
+    final s = await abrir(file);
+    expect(s.partidas.map((p) => p.juegos.length), [1, 1]);
+    expect(s.partidas[1].conteos, {seriyP3().filas[0].id: 2});
+    await s.flush();
+    final enDisco = jsonDecode(file.readAsStringSync())['partidas'] as List;
+    expect(enDisco, hasLength(2));
+  });
+
+  test('importar dos veces la misma copia con 2 juegos no duplica', () async {
+    final s = await abrir(file);
+    final copia = jsonEncode({'app': 'partidas', 'version': 1, 'partidas': [doble()]});
+    await s.importJson(copia);
+    await s.importJson(copia);
+    expect(s.partidas, hasLength(2));
+    expect(s.partidas.map((p) => p.id), ['p1', 'p1~${seriyP3().id}']);
+  });
 }

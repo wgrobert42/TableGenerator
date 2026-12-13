@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:flutter/foundation.dart';
 
 import '../models/partida.dart';
+import 'separar.dart';
 
 /// Guarda las partidas en un archivo JSON privado de la app.
 /// Escritura atómica (archivo temporal + renombrar) y copia `.bak`.
@@ -50,7 +51,14 @@ class PartidaStore extends ChangeNotifier {
         loadWarning = 'No se pudieron leer los datos guardados.';
       }
     }
-    _items.addAll(datos ?? const []);
+    final cargadas = datos ?? const <Partida>[];
+    final separadas = separarJuegos(cargadas);
+    _items.addAll(separadas);
+    if (separadas.length != cargadas.length) {
+      // Había hojas con varias tablas: se guardan ya separadas.
+      _changed();
+      return;
+    }
     _sort();
     notifyListeners();
   }
@@ -94,7 +102,7 @@ class PartidaStore extends ChangeNotifier {
   Future<int> importJson(String texto) async {
     final List<Partida> nuevas;
     try {
-      nuevas = _decode(texto);
+      nuevas = separarJuegos(_decode(texto));
     } on FormatException {
       rethrow;
     } catch (e) {
