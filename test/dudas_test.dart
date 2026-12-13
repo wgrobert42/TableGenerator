@@ -90,6 +90,14 @@ void main() {
     expect(opcionesTotal(oqP3()..totalImpreso = null), isNull);
   });
 
+  test('una fila mal leída no hace dudoso el total si los m² impresos lo suman',
+      () {
+    final j = greey();
+    j.filas[0].cantidad = 176;
+    expect(opcionesTotal(j), isNull);
+    expect(contarDudas([j], const {}), 1);
+  });
+
   test('contarDudas suma celdas dudosas y totales que no cuadran', () {
     final j = greey()..totalImpreso = 150.00;
     j.filas[0].cantidad = 176;

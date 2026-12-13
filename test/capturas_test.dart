@@ -6,6 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:partidas/data/store.dart';
 import 'package:partidas/models/partida.dart';
+import 'package:partidas/ui/revisar_screen.dart';
 import 'package:partidas/ui/tabla_screen.dart';
 import 'package:partidas/ui/tema.dart';
 
@@ -62,5 +63,38 @@ void main() {
         juegos: [j],
         conteos: {j.filas[0].id: 84, j.filas[1].id: 38, j.filas[2].id: 1}));
     await capturar(tester, TablaScreen(store: s, partidaId: 'p'), 'tabla');
+  });
+
+  testWidgets('revisar', skip: !activo, (tester) async {
+    final s = await store(tester);
+    final j = greey();
+    j.filas[0].cantidad = 176;
+    await capturar(
+        tester,
+        RevisarScreen(
+            store: s,
+            juegos: [j, oqP3()],
+            cliente: 'Azizhon',
+            partida: '3 Partiya',
+            fecha: '11 dic'),
+        'revisar');
+  });
+
+  testWidgets('revisar-opciones', skip: !activo, (tester) async {
+    final s = await store(tester);
+    final j = greey();
+    j.filas[0].cantidad = 176;
+    await capturar(
+        tester,
+        RevisarScreen(
+            store: s,
+            juegos: [j],
+            cliente: 'Azizhon',
+            partida: '3 Partiya',
+            fecha: '11 dic'),
+        'revisar-opciones', antes: () async {
+      await tester.tap(find.byKey(Key('celda-${j.filas[0].id}-cantidad')));
+      await tester.pumpAndSettle();
+    });
   });
 }

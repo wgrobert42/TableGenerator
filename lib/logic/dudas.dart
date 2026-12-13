@@ -157,8 +157,17 @@ Iterable<int> _variantes(int n, {required bool soloConfusiones}) sync* {
 double _redondear(double v) => (v * 100).round() / 100;
 
 /// Si la suma de m² no cuadra con el total impreso, la suma como opción.
+///
+/// Si todas las filas traen m² impresos y estos suman el total, el total
+/// está bien leído: lo dudoso son las filas, no el total.
 List<num>? opcionesTotal(Juego j) {
   if (totalCuadra(j) != false) return null;
+  final t = j.totalImpreso!;
+  if (j.filas.isNotEmpty && j.filas.every((f) => f.m2Impreso != null)) {
+    final impresos = j.filas.fold<double>(0, (a, f) => a + f.m2Impreso!);
+    // Cada m² impreso viene redondeado a 0,01.
+    if ((impresos - t).abs() <= tolM2 + 0.005 * j.filas.length) return null;
+  }
   return [_redondear(j.filas.fold<double>(0, (a, f) => a + f.m2))];
 }
 
