@@ -8,9 +8,17 @@ import '../models/partida.dart';
 import 'compartir.dart';
 import 'exportar_screen.dart';
 import 'hojas.dart';
-import 'home_screen.dart' show Escanear, OrigenFoto;
 import 'tabla_screen.dart';
 import 'tema.dart';
+
+/// Origen de una foto para escanear.
+enum OrigenFoto { camara, galeria }
+
+/// Lanza el escaneo de una hoja (se inyecta desde main para poder probar
+/// la interfaz sin cámara ni OCR). [alGuardar] recibe el id de la primera
+/// tabla guardada.
+typedef Escanear = Future<void> Function(BuildContext context, OrigenFoto o,
+    {void Function(String id)? alGuardar});
 
 /// Pantalla principal: la tabla abierta o la lista para exportar, con la
 /// barra de abajo (Tabla · cámara · Exportar).
@@ -44,6 +52,23 @@ class InicioScreenState extends State<InicioScreen> {
   void initState() {
     super.initState();
     _id = widget.abrirId;
+    final aviso = store.loadWarning;
+    if (aviso != null) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
+        final m = ScaffoldMessenger.of(context);
+        m.showMaterialBanner(MaterialBanner(
+          backgroundColor: Tinta.superficie,
+          leading: const Icon(LucideIcons300.info),
+          content: Text(aviso),
+          actions: [
+            TextButton(
+                onPressed: m.hideCurrentMaterialBanner,
+                child: const Text('Cerrar')),
+          ],
+        ));
+      });
+    }
   }
 
   /// Abre una tabla en la pestaña Tabla (p. ej. al guardar una lectura).
@@ -98,7 +123,7 @@ class InicioScreenState extends State<InicioScreen> {
   Future<void> _camara(BuildContext context) async {
     final e = widget.escanear;
     if (e == null) return _crearAMano(context);
-    await e(context, OrigenFoto.camara);
+    await e(context, OrigenFoto.camara, alGuardar: abrir);
   }
 
   Future<void> _crearAMano(BuildContext context) async {

@@ -1,11 +1,20 @@
+import 'dart:async';
 import 'dart:io';
+import 'dart:math' show Rectangle;
 import 'dart:ui' show ImageByteFormat;
 
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:partidas/data/store.dart';
+import 'package:camera/camera.dart';
+import 'package:partidas/logic/campo.dart';
 import 'package:partidas/models/partida.dart';
+import 'package:partidas/ocr/ocr_types.dart';
+import 'package:partidas/ocr/scanner.dart';
+import 'package:partidas/ocr/table_parser.dart';
+import 'package:partidas/ui/captura_screen.dart';
+import 'package:partidas/ui/lectura_screen.dart';
 import 'package:partidas/ui/revisar_screen.dart';
 import 'package:partidas/ui/tabla_screen.dart';
 import 'package:partidas/ui/tema.dart';
@@ -19,7 +28,7 @@ final activo = Platform.environment['CAPTURAS'] != null;
 final carpeta = Directory('build/capturas');
 
 Future<void> capturar(WidgetTester tester, Widget pantalla, String nombre,
-    {Future<void> Function()? antes}) async {
+    {Future<void> Function()? antes, bool asentar = true}) async {
   tester.view.physicalSize = const Size(1170, 2532);
   tester.view.devicePixelRatio = 3;
   addTearDown(tester.view.reset);
@@ -31,7 +40,7 @@ Future<void> capturar(WidgetTester tester, Widget pantalla, String nombre,
         theme: temaPartidas(),
         home: pantalla),
   ));
-  await tester.pumpAndSettle();
+  if (asentar) await tester.pumpAndSettle();
   if (antes != null) await antes();
   await tester.runAsync(() async {
     final ro = tester.renderObject<RenderRepaintBoundary>(
@@ -95,6 +104,63 @@ void main() {
         'revisar-opciones', antes: () async {
       await tester.tap(find.byKey(Key('celda-${j.filas[0].id}-cantidad')));
       await tester.pumpAndSettle();
+    });
+  });
+
+  testWidgets('captura', skip: !activo, (tester) async {
+    await capturar(
+        tester,
+        CapturaScreen(
+            abrir: () => Completer<CameraController>().future,
+            galeria: () async => null),
+        'captura');
+  });
+
+  testWidgets('captura-sin-permiso', skip: !activo, (tester) async {
+    await capturar(
+        tester,
+        CapturaScreen(
+            abrir: () async =>
+                throw CameraException('CameraAccessDenied', 'no'),
+            galeria: () async => null),
+        'captura-sin-permiso');
+  });
+
+  testWidgets('lectura', skip: !activo, (tester) async {
+    final s = await store(tester);
+    const foto = 'docs/diag/hoja-prueba.jpg';
+    final j = greey();
+    final ocr = {
+      for (var i = 0; i < j.filas.length; i++)
+        j.filas[i].id: FilaOcr(
+            Rectangle(160.0, 505.0 + 110 * i, 1060.0, 80.0), {Campo.ancho: 0.9})
+    };
+    await capturar(
+        tester,
+        LecturaScreen(
+            store: s,
+            foto: foto,
+            leer: () async => ResultadoEscaneo(
+                ParsedSheet(
+                    cliente: '',
+                    partida: '3 Partiya',
+                    fecha: '11 dic',
+                    juegos: [j],
+                    ocr: ocr),
+                foto,
+                const [])),
+        'lectura',
+        asentar: false, antes: () async {
+      // La foto se lee y decodifica de verdad: tiempo real y pump alternos.
+      for (var i = 0; i < 30; i++) {
+        await tester.runAsync(
+            () => Future.delayed(const Duration(milliseconds: 30)));
+        await tester.pump();
+      }
+      for (var i = 0; i < 3; i++) {
+        await tester.pump(pasoFila);
+      }
+      await tester.pump(const Duration(milliseconds: 300));
     });
   });
 }
