@@ -14,6 +14,9 @@ import 'package:partidas/ocr/ocr_types.dart';
 import 'package:partidas/ocr/scanner.dart';
 import 'package:partidas/ocr/table_parser.dart';
 import 'package:partidas/ui/captura_screen.dart';
+import 'package:partidas/ui/compartir.dart';
+import 'package:partidas/ui/exportar_screen.dart';
+import 'package:partidas/ui/inicio.dart';
 import 'package:partidas/ui/lectura_screen.dart';
 import 'package:partidas/ui/revisar_screen.dart';
 import 'package:partidas/ui/tabla_screen.dart';
@@ -27,24 +30,33 @@ import 'fuentes.dart';
 final activo = Platform.environment['CAPTURAS'] != null;
 final carpeta = Directory('build/capturas');
 
-Future<void> capturar(WidgetTester tester, Widget pantalla, String nombre,
-    {Future<void> Function()? antes, bool asentar = true}) async {
+Future<void> capturar(
+  WidgetTester tester,
+  Widget pantalla,
+  String nombre, {
+  Future<void> Function()? antes,
+  bool asentar = true,
+}) async {
   tester.view.physicalSize = const Size(1170, 2532);
   tester.view.devicePixelRatio = 3;
   addTearDown(tester.view.reset);
   await tester.runAsync(cargarFuentesParaTests);
-  await tester.pumpWidget(RepaintBoundary(
-    key: const Key('captura'),
-    child: MaterialApp(
+  await tester.pumpWidget(
+    RepaintBoundary(
+      key: const Key('captura'),
+      child: MaterialApp(
         debugShowCheckedModeBanner: false,
         theme: temaPartidas(),
-        home: pantalla),
-  ));
+        home: pantalla,
+      ),
+    ),
+  );
   if (asentar) await tester.pumpAndSettle();
   if (antes != null) await antes();
   await tester.runAsync(() async {
     final ro = tester.renderObject<RenderRepaintBoundary>(
-        find.byKey(const Key('captura')));
+      find.byKey(const Key('captura')),
+    );
     final im = await ro.toImage(pixelRatio: 1);
     final png = await im.toByteData(format: ImageByteFormat.png);
     carpeta.createSync(recursive: true);
@@ -64,13 +76,16 @@ void main() {
   testWidgets('tabla', skip: !activo, (tester) async {
     final s = await store(tester);
     final j = greey();
-    s.upsert(Partida(
+    s.upsert(
+      Partida(
         id: 'p',
         cliente: 'Azizhon',
         partida: '3 Partiya',
         fecha: '11 dic',
         juegos: [j],
-        conteos: {j.filas[0].id: 84, j.filas[1].id: 38, j.filas[2].id: 1}));
+        conteos: {j.filas[0].id: 84, j.filas[1].id: 38, j.filas[2].id: 1},
+      ),
+    );
     await capturar(tester, TablaScreen(store: s, partidaId: 'p'), 'tabla');
   });
 
@@ -79,14 +94,16 @@ void main() {
     final j = greey();
     j.filas[0].cantidad = 176;
     await capturar(
-        tester,
-        RevisarScreen(
-            store: s,
-            juegos: [j, oqP3()],
-            cliente: 'Azizhon',
-            partida: '3 Partiya',
-            fecha: '11 dic'),
-        'revisar');
+      tester,
+      RevisarScreen(
+        store: s,
+        juegos: [j, oqP3()],
+        cliente: 'Azizhon',
+        partida: '3 Partiya',
+        fecha: '11 dic',
+      ),
+      'revisar',
+    );
   });
 
   testWidgets('revisar-opciones', skip: !activo, (tester) async {
@@ -94,36 +111,42 @@ void main() {
     final j = greey();
     j.filas[0].cantidad = 176;
     await capturar(
-        tester,
-        RevisarScreen(
-            store: s,
-            juegos: [j],
-            cliente: 'Azizhon',
-            partida: '3 Partiya',
-            fecha: '11 dic'),
-        'revisar-opciones', antes: () async {
-      await tester.tap(find.byKey(Key('celda-${j.filas[0].id}-cantidad')));
-      await tester.pumpAndSettle();
-    });
+      tester,
+      RevisarScreen(
+        store: s,
+        juegos: [j],
+        cliente: 'Azizhon',
+        partida: '3 Partiya',
+        fecha: '11 dic',
+      ),
+      'revisar-opciones',
+      antes: () async {
+        await tester.tap(find.byKey(Key('celda-${j.filas[0].id}-cantidad')));
+        await tester.pumpAndSettle();
+      },
+    );
   });
 
   testWidgets('captura', skip: !activo, (tester) async {
     await capturar(
-        tester,
-        CapturaScreen(
-            abrir: () => Completer<CameraController>().future,
-            galeria: () async => null),
-        'captura');
+      tester,
+      CapturaScreen(
+        abrir: () => Completer<CameraController>().future,
+        galeria: () async => null,
+      ),
+      'captura',
+    );
   });
 
   testWidgets('captura-sin-permiso', skip: !activo, (tester) async {
     await capturar(
-        tester,
-        CapturaScreen(
-            abrir: () async =>
-                throw CameraException('CameraAccessDenied', 'no'),
-            galeria: () async => null),
-        'captura-sin-permiso');
+      tester,
+      CapturaScreen(
+        abrir: () async => throw CameraException('CameraAccessDenied', 'no'),
+        galeria: () async => null,
+      ),
+      'captura-sin-permiso',
+    );
   });
 
   testWidgets('lectura', skip: !activo, (tester) async {
@@ -133,34 +156,114 @@ void main() {
     final ocr = {
       for (var i = 0; i < j.filas.length; i++)
         j.filas[i].id: FilaOcr(
-            Rectangle(160.0, 505.0 + 110 * i, 1060.0, 80.0), {Campo.ancho: 0.9})
+          Rectangle(160.0, 505.0 + 110 * i, 1060.0, 80.0),
+          {Campo.ancho: 0.9},
+        ),
     };
     await capturar(
-        tester,
-        LecturaScreen(
-            store: s,
-            foto: foto,
-            leer: () async => ResultadoEscaneo(
-                ParsedSheet(
-                    cliente: '',
-                    partida: '3 Partiya',
-                    fecha: '11 dic',
-                    juegos: [j],
-                    ocr: ocr),
-                foto,
-                const [])),
-        'lectura',
-        asentar: false, antes: () async {
-      // La foto se lee y decodifica de verdad: tiempo real y pump alternos.
-      for (var i = 0; i < 30; i++) {
-        await tester.runAsync(
-            () => Future.delayed(const Duration(milliseconds: 30)));
-        await tester.pump();
-      }
-      for (var i = 0; i < 3; i++) {
-        await tester.pump(pasoFila);
-      }
-      await tester.pump(const Duration(milliseconds: 300));
-    });
+      tester,
+      LecturaScreen(
+        store: s,
+        foto: foto,
+        leer: () async => ResultadoEscaneo(
+          ParsedSheet(
+            cliente: '',
+            partida: '3 Partiya',
+            fecha: '11 dic',
+            juegos: [j],
+            ocr: ocr,
+          ),
+          foto,
+          const [],
+        ),
+      ),
+      'lectura',
+      asentar: false,
+      antes: () async {
+        // La foto se lee y decodifica de verdad: tiempo real y pump alternos.
+        for (var i = 0; i < 30; i++) {
+          await tester.runAsync(
+            () => Future.delayed(const Duration(milliseconds: 30)),
+          );
+          await tester.pump();
+        }
+        for (var i = 0; i < 3; i++) {
+          await tester.pump(pasoFila);
+        }
+        await tester.pump(const Duration(milliseconds: 300));
+      },
+    );
+  });
+
+  Future<PartidaStore> tresTablas(WidgetTester tester) async {
+    final s = await store(tester);
+    final ahora = DateTime(2026, 12, 13, 9);
+    final g = greey(), o = oqP3(), r = seriyP3();
+    s
+      ..upsert(
+        Partida(
+          id: 'a',
+          cliente: 'Azizhon',
+          partida: '3 Partiya',
+          fecha: '11 dic',
+          juegos: [g],
+          conteos: {g.filas[0].id: 84, g.filas[1].id: 38},
+          creada: ahora,
+        ),
+      )
+      ..upsert(
+        Partida(
+          id: 'b',
+          cliente: 'Azizhon',
+          partida: '3 Partiya',
+          fecha: '11 dic',
+          juegos: [o],
+          conteos: {for (final f in o.filas) f.id: f.cantidad},
+          creada: ahora.subtract(const Duration(hours: 1)),
+        ),
+      )
+      ..upsert(
+        Partida(
+          id: 'c',
+          cliente: 'Azizhon',
+          partida: '3 Partiya',
+          fecha: '11 dic',
+          juegos: [r],
+          creada: ahora.subtract(const Duration(hours: 2)),
+        ),
+      );
+    return s;
+  }
+
+  testWidgets('exportar', skip: !activo, (tester) async {
+    final s = await tresTablas(tester);
+    await capturar(
+      tester,
+      ExportarScreen(store: s, compartir: const Compartir(), alAbrir: (_) {}),
+      'exportar',
+    );
+  });
+
+  testWidgets('exportar-opciones', skip: !activo, (tester) async {
+    final s = await tresTablas(tester);
+    await capturar(
+      tester,
+      ExportarScreen(store: s, compartir: const Compartir(), alAbrir: (_) {}),
+      'exportar-opciones',
+      antes: () async {
+        await tester.tap(find.byKey(const Key('exportar-a')));
+        await tester.pumpAndSettle();
+      },
+    );
+  });
+
+  testWidgets('vacio', skip: !activo, (tester) async {
+    final s = await store(tester);
+    await capturar(tester, InicioScreen(store: s), 'vacio');
+  });
+
+  testWidgets('inicio', skip: !activo, (tester) async {
+    final s = await tresTablas(tester);
+    await capturar(tester, InicioScreen(store: s), 'inicio');
   });
 }
