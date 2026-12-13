@@ -1,0 +1,19 @@
+gradle-wrapper.jar
+/.gradle
+/captures/
+/gradlew
+/gradlew.bat
+/local.properties
+GeneratedPluginRegistrant.java
+.cxx/
+
+# Remember to never publicly share your keystore.
+# See https://flutter.dev/to/reference-keystore
+key.properties
+**/*.keystore
+**/*.jks
+
+# Este proyecto guarda su clave de firma en el repo a propósito: así cada
+# versión nueva se instala encima de la anterior sin perder datos.
+!/key.properties
+!/app/partidas-release.jks

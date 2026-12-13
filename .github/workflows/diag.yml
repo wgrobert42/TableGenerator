@@ -1,0 +1,66 @@
+# Diagnóstico: compila la app en modo release (igual que la publicada, con
+# R8) para un emulador sin servicios de Google, le hace leer una hoja de
+# prueba con el OCR real (ML Kit) y enseña el resultado del registro.
+name: Diagnóstico
+
+on:
+  push:
+    branches: [main, ccr-1de9c8f1-l2j9in]
+    paths: ['docs/diag/**', '.github/workflows/diag.yml']
+  workflow_dispatch:
+
+jobs:
+  emulador:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.50.3'
+          channel: stable
+          cache: true
+      - name: Meter la hoja de prueba en la app
+        run: |
+          mkdir -p assets/diag
+          cp docs/diag/hoja-prueba.jpg assets/diag/hoja.jpg
+          sed -i 's|^  uses-material-design: true$|  uses-material-design: true\n  assets:\n    - assets/diag/|' pubspec.yaml
+          grep -A2 "uses-material-design" pubspec.yaml
+      - run: flutter pub get
+      - name: Compilar release para el emulador
+        run: >
+          flutter build apk --release
+          --target-platform android-x64
+          --dart-define=AUTOTEST=true
+      - name: Activar KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Probar en el emulador (Android 14 sin Google)
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          target: default
+          arch: x86_64
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          script: bash docs/diag/emulador.sh
+      - name: Comprobar que ML Kit puede arrancar en el APK
+        if: always()
+        run: |
+          python3 -m venv /tmp/ag
+          /tmp/ag/bin/pip install --quiet androguard
+          /tmp/ag/bin/python .github/scripts/revisar_apk.py build/app/outputs/flutter-apk/app-release.apk
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: diag-logcat
+          path: |
+            logcat.txt
+            build/app/outputs/mapping/release/mapping.txt
+          if-no-files-found: ignore
