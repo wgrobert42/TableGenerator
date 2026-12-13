@@ -2,7 +2,7 @@ import '../models/partida.dart';
 
 /// Cada tabla de la hoja va por separado: una partida con varios juegos se
 /// convierte en una partida por juego. La primera conserva su id; las demás
-/// usan "<id>~<id del juego>", así separar o importar otra vez no duplica.
+/// usan `"<id>~<id del juego>"`, así separar o importar otra vez no duplica.
 /// Los conteos se reparten según la fila a la que pertenecen.
 List<Partida> separarJuegos(List<Partida> ps) => [
       for (final p in ps)
