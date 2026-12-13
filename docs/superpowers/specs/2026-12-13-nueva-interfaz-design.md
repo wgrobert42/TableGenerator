@@ -94,7 +94,8 @@ Por fila y por celda (`ancho`, `alto`, `cantidad`, `m2`), y por el total del jue
   algún valor que cuadra queda **dudosa**, con esos valores como opciones (máx. 3). Si
   nada cuadra, ancho, alto, cantidad y m² quedan dudosos, con opciones por confusión de
   cifras y, para m², el valor calculado.
-- Si no hay m² (o cuadran) pero ML Kit dio confianza baja (< 0,7) en una celda: dudosa,
+- Si la fila no trae m² (no se puede comprobar) y ML Kit dio confianza baja (< 0,7) en
+  una celda: dudosa,
   con opciones por confusión de cifras, ordenadas poniendo primero las que coinciden con
   otro valor de la misma columna de la tabla (las medidas se repiten mucho).
 - Si la suma de m² no cuadra con el total impreso: el total es dudoso; opción, la suma.
